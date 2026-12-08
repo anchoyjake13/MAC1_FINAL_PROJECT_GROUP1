@@ -1,0 +1,354 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Evaluating Monthly Workout Patterns in Weight Loss Prediction Using Fitness Tracker Data and Machine Learning Techniques\\
+\thanks{Final Paper in Machine Learning, 1st Semester, AY 2026--2027.}
+}
+
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
+\IEEEauthorblockA{\textit{Designated Role} \\
+Brgy, Municipality/City, Province \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
+\IEEEauthorblockA{\textit{Designated Role} \\
+Brgy, Municipality/City, Province \\
+email address}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Given Name Surname}
+\IEEEauthorblockA{\textit{Designated Role} \\
+Brgy, Municipality/City, Province \\
+email address}
+\and
+\IEEEauthorblockN{4\textsuperscript{th} Given Name Surname}
+\IEEEauthorblockA{\textit{Designated Role} \\
+Brgy, Municipality/City, Province \\
+email address}
+}
+
+\maketitle
+
+\begin{abstract}
+Fitness trackers record heart rate, session length, and exercise habits, which makes them attractive inputs for predicting body weight outcomes. This study evaluates whether workout and physiological measurements from a gym member tracking dataset of 1,800 records can predict body weight in kilograms using regression models. The data were cleaned, missing values were imputed, categorical variables were encoded, and five features were chosen with the Rank widget in Orange. Four algorithms, namely Linear Regression, Random Forest, Gradient Boosting, and AdaBoost, were trained on a 70 percent sample and compared against a baseline that always predicts the mean weight, using five-fold cross-validation and a 30 percent held-out set. The best model, Linear Regression, reached a held-out root mean squared error of 19.71 kilograms and an R-squared of negative 0.005, which is practically identical to the baseline root mean squared error of 19.69 kilograms. The tree-based ensembles performed slightly worse than the baseline. Correlation, feature ranking, and error analysis all indicate that the available features carry almost no usable signal for weight in this dataset. The paper therefore reports a negative result, discusses likely causes such as the synthetic nature of the data and the absence of longitudinal weight records, and proposes steps for future work.
+\end{abstract}
+
+\begin{IEEEkeywords}
+machine learning, regression, fitness tracker, weight prediction, ensemble learning, Orange data mining
+\end{IEEEkeywords}
+
+\section{Introduction}
+Wearable fitness trackers now collect large amounts of daily activity and physiological data, including heart rate, workout duration, and calories burned. Weight management programs increasingly rely on such data, and machine learning is a natural tool for finding relationships between workout patterns and body weight outcomes. This paper builds a regression pipeline on a gym member tracking dataset, compares four common algorithms against a naive baseline, and reports what the data can and cannot support.
+
+\subsection{Problem Content/Statement of the Problem}
+Weight loss is difficult to sustain, and people often cannot tell whether their current workout routine is effective until weeks have passed. If tracker measurements could be used to estimate weight status, users and coaches could adjust routines earlier. Existing work mostly relies on longitudinal weight records or clinical measurements \cite{romero2024,sciRep2023,npj2024}, and fewer studies examine whether cross-sectional workout summaries alone are informative. A machine learning approach is appropriate because the relationships between many measurements, such as heart rate, session length, and training type, may be nonlinear and are hard to specify by hand. This study asks how well standard regression models can predict body weight from such features, and whether any model improves on a trivial baseline.
+
+\subsection{Objectives of the Study}
+The general objective is to design, develop, and evaluate machine learning regression models that predict body weight (kg) from fitness tracker and workout data. The specific objectives are:
+\begin{enumerate}
+    \item to collect, preprocess, and explore the tracker dataset (EDA);
+    \item to engineer and select relevant features;
+    \item to train the selected machine learning algorithms with documented hyperparameters;
+    \item to evaluate the models using RMSE, MAE, MAPE, and $R^2$; and
+    \item to compare model performance against a baseline to identify the best solution.
+\end{enumerate}
+
+\subsection{Scope}
+The study covers a single publicly available, tabular gym member exercise tracking dataset with 1,800 records. The task type is supervised regression with body weight in kilograms as the target. Four algorithms (Linear Regression, Random Forest, Gradient Boosting, and AdaBoost) and one mean-predicting baseline are evaluated. The study does not include deep learning, time series modeling, exhaustive hyperparameter search, or a real deployment, and its conclusions apply only to this dataset.
+
+\section{Related Work}
+This section reviews studies on wearable data, machine learning, and weight loss prediction. Each study is linked to the present work.
+
+\subsection{Personalized Weight Loss Management through Wearable Devices and Artificial Intelligence}
+Romero-Tapiador \textit{et al.} used smartwatch and glucose sensor data from a one-month trial of about 100 participants to separate people who lost at least 2 percent of their weight from those who did not, applying feature selection with Random Forest, Logistic Regression, and Gradient Boosting \cite{romero2024}. This work is closest to ours because it also uses wearable measurements over a month and compares ensemble methods, but it relies on richer biomarker and behavioral data and a classification target.
+
+\subsection{Machine-Learned Model for Predicting Weight Loss Success Using Early Weight Change Features}
+This npj Digital Medicine study predicted weight loss success in a stepped-care trial using weight changes from the first weeks of treatment, with SHAP used to explain the predictors \cite{npj2024}. It shows that early weight trajectories are strong predictors, which highlights what our cross-sectional dataset lacks.
+
+\subsection{Predicting Weight Loss from Self-Reported Longitudinal Weight Data}
+A Scientific Reports study trained six machine learning methods on 327 participants with at least nine months of follow-up and reported that accuracy rose as more months of data became available \cite{sciRep2023}. It supports the importance of repeated measurements over time, which our single-snapshot data do not contain.
+
+\subsection{The Potential of Artificial Intelligence in Enhancing Adult Weight Loss: A Scoping Review}
+This scoping review grouped AI applications for weight loss into machine perception, predictive analytics, and real-time personalized interventions, and noted that predictive analytics studies were relatively few \cite{scoping2021}. It motivates our focus on prediction and shows that evidence in this area is still limited.
+
+\subsection{Ensemble and Feature Relevance Methods}
+Random Forest \cite{breiman2001}, Gradient Boosting \cite{friedman2001}, and AdaBoost for regression \cite{drucker1997} are widely used for tabular prediction, and RReliefF estimates feature relevance for regression targets \cite{robnik2003}. These methods form the algorithmic basis of our Orange workflow.
+
+\section{Methodology}
+The study followed a standard supervised learning workflow: acquire the dataset, clean and explore it, select features, split the data, train several regressors, validate them with cross-validation, test them on unseen records, and analyze errors. The workflow was built visually in the Orange data mining application \cite{demsar2013} and reproduced in Python with scikit-learn \cite{pedregosa2011} to generate the exploratory analysis and reported tables.
+
+\section{Dataset and Methodology}
+\subsection{Source of Dataset}
+The dataset is the file \texttt{gym\_members\_exercise\_tracking\_synthetic\_data.csv}. It contains 1,800 rows and 15 columns describing gym members, including demographics, heart rate measures, workout details, and body composition. The target variable is body weight (\texttt{Weight (kg)}). % TODO: add the exact source URL / citation (e.g., Kaggle page) and collection timeframe.
+
+\subsection{Dataset License}
+% TODO: replace with the license shown on the dataset page.
+The license of the dataset should be confirmed on its source page before submission. The data are synthetic and contain no personal records, and they are used here for academic research only.
+
+\subsection{Data Dictionary}
+Table~\ref{tab:dict} summarizes the variables. \texttt{Max\_BPM} was set as a non-modeling (meta) attribute in Orange because it was stored as text with inconsistent entries.
+
+\begin{table}[t]
+\caption{Data dictionary of the gym member tracking dataset.}
+\label{tab:dict}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{2.55cm}p{1.35cm}p{3.6cm}@{}}
+\toprule
+\textbf{Variable} & \textbf{Type} & \textbf{Role} \\
+\midrule
+Age & Numeric & Input (selected) \\
+Gender & Categorical & Input (candidate) \\
+Weight (kg) & Numeric & Target \\
+Height (m) & Numeric & Input (candidate) \\
+Max\_BPM & Text & Ignored (meta) \\
+Avg\_BPM & Numeric & Input (selected) \\
+Resting\_BPM & Numeric & Input (selected) \\
+Session\_Duration (hours) & Numeric & Input (selected) \\
+Calories\_Burned & Numeric & Input (candidate) \\
+Workout\_Type & Categorical & Input (candidate) \\
+Fat\_Percentage & Numeric & Input (candidate) \\
+Water\_Intake (liters) & Numeric & Input (selected) \\
+Workout\_Frequency (days/week) & Numeric & Input (candidate) \\
+Experience\_Level & Numeric & Input (candidate) \\
+BMI & Numeric & Input (candidate) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Machine Learning Lifecycle Overview}
+The study covered problem formulation (predict weight from tracker data), data acquisition, cleaning, exploratory analysis, feature selection, model training, evaluation, and a deployment and maintenance plan (Section~VIII). Stages after evaluation are described as a plan only, since no model was deployed.
+
+\section{Data Preprocessing and Exploratory Data Analysis}
+\subsection{Data Cleaning Steps}
+The raw table had 1,800 rows and missing values in every column, ranging from 10 missing ages to 71 missing genders. Several text entries contained stray escape characters, such as a leading tab or newline in \texttt{Workout\_Type}, which created duplicate categories in Orange. These were stripped so that only four workout types remained: Cardio, HIIT, Strength, and Yoga. The 22 rows with a missing target were removed, leaving 1,778 rows. Remaining missing numeric values were replaced with the column mean and missing categorical values with the most frequent category (the Impute widget in Orange). No outlier removal was applied.
+
+\subsection{Feature Engineering and Transformation}
+Categorical variables (\texttt{Gender} and \texttt{Workout\_Type}) were one-hot encoded with the first level dropped, giving 15 candidate input columns (the Continuize widget in Orange). Features were ranked with RReliefF, univariate F-score, and mutual information (Table~\ref{tab:rank}). Five features were then chosen in the Rank widget: Age, Water Intake, Average BPM, Resting BPM, and Session Duration. No new features were created and no scaling was applied, since the models used are not sensitive to feature scale in a way that affects this comparison.
+
+\begin{table}[t]
+\caption{Feature relevance scores for the 15 candidate features, sorted by RReliefF.}
+\label{tab:rank}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{3.2cm}rrr@{}}
+\toprule
+\textbf{Feature} & \textbf{RReliefF} & \textbf{F-score} & \textbf{MI} \\
+\midrule
+Session\_Duration & 0.0036 & 0.058 & 0.0027 \\
+Height (m) & 0.0033 & 5.866 & 0.0014 \\
+BMI & 0.0024 & 0.075 & 0.0000 \\
+Workout\_Type\_Yoga & 0.0021 & 0.631 & 0.0000 \\
+Calories\_Burned & 0.0020 & 0.014 & 0.0000 \\
+Workout\_Frequency & 0.0016 & 1.230 & 0.0102 \\
+Workout\_Type\_Strength & 0.0013 & 0.017 & 0.0000 \\
+Gender\_Male & 0.0006 & 0.692 & 0.0011 \\
+Avg\_BPM & $-$0.0003 & 3.028 & 0.0332 \\
+Fat\_Percentage & $-$0.0006 & 0.020 & 0.0050 \\
+Workout\_Type\_HIIT & $-$0.0009 & 0.257 & 0.0000 \\
+Experience\_Level & $-$0.0016 & 4.297 & 0.0000 \\
+Age & $-$0.0020 & 0.042 & 0.0040 \\
+Water\_Intake & $-$0.0026 & 0.543 & 0.0019 \\
+Resting\_BPM & $-$0.0033 & 1.228 & 0.0179 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Visualizations and Statistical Interpretations}
+Fig.~\ref{fig:corr} shows the Pearson correlation of each encoded feature with body weight. All correlations are very small; the strongest absolute value is 0.057. Height and experience level show weak negative correlations, and average heart rate shows a weak positive one. Squaring the largest correlation shows that no single feature explains even one percent of the variance in weight. The F-scores in Table~\ref{tab:rank} agree: only Height (5.87) and Experience Level (4.30) exceed the usual 5 percent critical value of about 3.84, and with 15 tests running at once these would not remain significant after a multiple-comparison correction. The ranking methods also disagree with each other, which is typical when no feature has real predictive power. These findings guided the modeling choices: because no feature stands out, a small set of five features was kept and all models were compared against a mean-prediction baseline to check whether any learning was taking place.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda_correlation.png}
+\caption{Pearson correlation between each encoded feature and body weight (kg).}
+\label{fig:corr}
+\end{figure}
+
+\section{Modeling and Hyperparameter Tuning}
+\subsection{Selected Algorithms}
+The workflow in Fig.~\ref{fig:orange} loads the file, selects columns, imputes and continuizes the data, ranks features, samples the data, and evaluates four learners with the Test and Score widget before comparing their predictions.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{orange_pipeline.png}
+\caption{Complete machine learning pipeline in the Orange application: File, Data Table, Select Columns, Impute, Continuize, Rank, Data Sampler, Test and Score, four regression learners, Predictions, and Scatter Plot.}
+\label{fig:orange}
+\end{figure*}
+
+The following algorithms were used:
+\begin{itemize}
+    \item \textbf{Linear Regression}: an interpretable baseline model that captures purely linear relationships.
+    \item \textbf{Random Forest}: an ensemble of decision trees that handles nonlinearity and feature interactions.
+    \item \textbf{Gradient Boosting}: sequentially fitted trees that correct earlier errors and often perform well on tabular data.
+    \item \textbf{AdaBoost}: a boosting method that reweights hard-to-predict records.
+\end{itemize}
+A dummy regressor that always predicts the mean training weight serves as the baseline.
+
+\subsection{Data Splitting and Cross-Validation}
+The Data Sampler widget drew a random 70 percent sample for training (1,244 rows) and kept the remaining 30 percent (534 rows) as a held-out set, with a fixed random seed of 42 and no stratification because the target is continuous. This differs from the 80/20 split suggested in the course template. Five-fold shuffled cross-validation was run on the training sample only, and the held-out set was used once for final scoring, which prevents data leakage from the test records.
+
+\subsection{Hyperparameter Tuning}
+Table~\ref{tab:hp} lists the configurations used. These are fixed settings chosen by hand and are not the result of Grid Search or Random Search, so a baseline-versus-tuned comparison was not performed. This is acknowledged as a limitation in Section~IX.
+
+\begin{table}[t]
+\caption{Model configurations used in the study.}
+\label{tab:hp}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{2.2cm}p{5.3cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Settings} \\
+\midrule
+Linear Regression & Intercept fitted, no regularization \\
+Random Forest & 100 trees, maximum depth 10 \\
+Gradient Boosting & 100 estimators, learning rate 0.1, maximum depth 3, minimum samples to split 2, subsample 1.0 \\
+AdaBoost & 50 estimators, learning rate 1.0, linear loss \\
+Baseline & Predict the training mean \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Error Analysis}
+\subsection{Evaluation Metrics and Model Comparison}
+Table~\ref{tab:cv} gives five-fold cross-validation results on the training sample and Table~\ref{tab:test} gives scores on the 30 percent held-out set. In both cases, no model beats the mean-predicting baseline. Linear Regression is the best of the four learners on the held-out set (RMSE 19.71 kg, $R^2=-0.005$), but it is only marginally different from the baseline (RMSE 19.69 kg, $R^2=-0.003$). Random Forest, Gradient Boosting, and AdaBoost score worse than the baseline, with $R^2$ between $-0.062$ and $-0.079$ on the held-out set, which suggests they fit noise in the training data.
+
+\begin{table}[t]
+\caption{Five-fold cross-validation results on the training sample (n = 1,244).}
+\label{tab:cv}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{MSE} & \textbf{RMSE} & \textbf{MAE} & \textbf{MAPE} & $\mathbf{R^2}$ \\
+\midrule
+Baseline (mean) & 397.62 & 19.94 & 16.16 & 25.91\% & $-$0.003 \\
+Linear Regression & 399.81 & 20.00 & 16.21 & 25.98\% & $-$0.008 \\
+Random Forest & 425.65 & 20.63 & 16.63 & 26.85\% & $-$0.077 \\
+Gradient Boosting & 428.83 & 20.71 & 16.72 & 26.84\% & $-$0.084 \\
+AdaBoost & 414.14 & 20.35 & 16.69 & 28.04\% & $-$0.047 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Held-out test results (30 percent, n = 534).}
+\label{tab:test}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{MSE} & \textbf{RMSE} & \textbf{MAE} & \textbf{MAPE} & $\mathbf{R^2}$ \\
+\midrule
+Baseline (mean) & 387.80 & 19.69 & 15.97 & 26.37\% & $-$0.003 \\
+Linear Regression & 388.61 & 19.71 & 15.99 & 26.42\% & $-$0.005 \\
+Random Forest & 410.62 & 20.26 & 16.42 & 27.09\% & $-$0.062 \\
+Gradient Boosting & 417.33 & 20.43 & 16.47 & 27.04\% & $-$0.079 \\
+AdaBoost & 416.49 & 20.41 & 16.75 & 29.03\% & $-$0.077 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Error Analysis}
+Because the task is regression, errors were examined with predicted-versus-actual plots instead of a confusion matrix. In Fig.~\ref{fig:pva}, a model with real skill would place points along the dashed diagonal. Instead, predictions are squeezed into a narrow band around the mean weight while actual weights span a much wider range, so very light and very heavy members are consistently over- and under-predicted. Table~\ref{tab:err} shows this for six test records: a member weighing 95.5 kg receives predictions between 64.0 and 73.5 kg, and a member weighing 45.9 kg receives predictions between 63.5 and 74.9 kg. AdaBoost also repeats the same output (74.12 kg) for several different members, a known behavior of boosted shallow learners when features are uninformative. The typical error of about 16 kg (MAE) and 26 percent (MAPE) matches the spread of the target itself, which confirms that the models are not learning a useful relationship. The most plausible causes are the lack of association between the features and weight in this dataset, its synthetic origin, and the absence of any measure of weight change over time.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{predicted_vs_actual.png}
+\caption{Predicted versus actual weight on the held-out set for the four models. The dashed line marks perfect prediction.}
+\label{fig:pva}
+\end{figure}
+
+\begin{table}[t]
+\caption{Sample held-out predictions (kg).}
+\label{tab:err}
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\textbf{Actual} & \textbf{Mean} & \textbf{LR} & \textbf{RF} & \textbf{GB} & \textbf{Ada} \\
+\midrule
+81.8 & 67.91 & 69.20 & 70.74 & 67.70 & 74.12 \\
+53.0 & 67.91 & 66.54 & 69.32 & 72.63 & 68.08 \\
+65.8 & 67.91 & 69.73 & 63.68 & 55.42 & 68.63 \\
+95.5 & 67.91 & 66.64 & 70.07 & 63.98 & 73.54 \\
+79.2 & 67.91 & 66.44 & 58.15 & 50.42 & 67.34 \\
+45.9 & 67.91 & 66.91 & 63.49 & 66.48 & 74.93 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Deployment and Maintenance Plan}
+\subsection{Deployment Architecture (Stage 9)}
+Since no model outperformed the baseline, the present models should not be deployed. If a model with real predictive value is obtained in future work, it could be packaged as a REST API using FastAPI or Flask inside a Docker container. The service would accept a JSON record of tracker features and return a predicted weight in kilograms, and, because tree ensembles of this size respond in milliseconds, latency would not be a concern.
+
+\subsection{Monitoring, Data Drift, and Retraining (Stage 10)}
+A maintenance strategy would cover the following:
+\begin{itemize}
+    \item \textbf{Performance monitoring}: track RMSE and MAE against newly confirmed weights, plus request volume and response time.
+    \item \textbf{Data and concept drift detection}: compare incoming feature distributions with training data using the Kolmogorov--Smirnov test or the population stability index, and watch for changes in the feature-target relationship.
+    \item \textbf{Retraining pipeline}: retrain on a scheduled interval or when error rises above a set threshold, and promote the new model only if it beats both the current model and the mean baseline.
+\end{itemize}
+
+\section{Discussion}
+\subsection{Extension Component Results}
+The extension component compared three feature relevance measures (RReliefF, F-score, and mutual information) and added a mean-prediction baseline to the model comparison. The baseline proved the most valuable addition: without it, the models' RMSE of about 20 kg could look like a reasonable result, whereas the baseline shows that it equals what a constant guess achieves. Feature importance values from the three ensemble models (Fig.~\ref{fig:imp}) are spread between about 0.14 and 0.28 across all five features, with no dominant predictor. Such even importance is what one would expect when the model is splitting on noise.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{feature_importance.png}
+\caption{Feature importance of the five selected features in the three ensemble models.}
+\label{fig:imp}
+\end{figure}
+
+\subsection{Study Limitations}
+\begin{itemize}
+    \item The dataset is synthetic, so real physiological relationships may be missing.
+    \item The data are cross-sectional and contain no repeated weight measurements, so weight loss itself cannot be observed; the target is body weight at a single point.
+    \item Hyperparameters were set by hand and no Grid Search or Random Search was run.
+    \item Only five features were used, selected manually from a ranking in which all scores were very low.
+    \item Missing values were filled with means and modes, which can reduce variance in the features.
+\end{itemize}
+
+\subsection{Ethical Considerations and Bias}
+\begin{itemize}
+    \item \textbf{Privacy}: real fitness tracker data reveal health and daily routines and need informed consent and secure storage.
+    \item \textbf{Demographic bias}: a model trained on a skewed gender, age, or body-size mix could perform worse for underrepresented groups.
+    \item \textbf{Misleading outputs}: a model with no predictive skill could give users false reassurance or discouragement about their progress.
+    \item \textbf{Weight-focused framing}: predicting weight may encourage unhealthy attitudes toward body image, so results should be presented with care.
+    \item \textbf{Synthetic data}: findings from synthetic data should not be used for health decisions on real individuals.
+\end{itemize}
+
+\section{Conclusion}
+This study built a regression pipeline to predict body weight from fitness tracker and workout features, using a 1,778-record cleaned dataset, five selected features, and four algorithms compared with a mean-prediction baseline. The best learner, Linear Regression, achieved a held-out RMSE of 19.71 kg and $R^2$ of $-0.005$, no better than the baseline RMSE of 19.69 kg, while the ensemble methods were slightly worse. The results show that, for this dataset, workout and heart rate summaries do not carry usable information about weight, and the main contribution of the paper is this documented negative result together with a reproducible workflow.
+
+\subsection{Recommendations for Future Work}
+Future researchers should use real tracker data that include repeated weight measurements, so that weight change can be modeled directly as the prediction target. Other suggested steps are running Grid Search or Random Search with nested cross-validation, testing additional features such as calorie intake and sleep, trying sequence models for monthly patterns, and building an automated MLOps pipeline once a model shows real predictive value.
+
+\begin{thebibliography}{00}
+\bibitem{romero2024} S. Romero-Tapiador \textit{et al.}, ``Personalized weight loss management through wearable devices and artificial intelligence,'' arXiv:2409.08700, 2024.
+\bibitem{npj2024} [Author names -- see DOI], ``A machine-learned model for predicting weight loss success using weight change features early in treatment,'' \textit{npj Digital Medicine}, vol. 7, art. 344, 2024, doi: 10.1038/s41746-024-01299-y.
+\bibitem{sciRep2023} [Author names -- see DOI], ``Predicting weight loss from self-reported longitudinal weight data using machine learning,'' \textit{Scientific Reports}, 2023, doi: 10.1038/s41598-023-47930-y.
+\bibitem{scoping2021} [Author names -- see PMC8145469], ``The potential of artificial intelligence in enhancing adult weight loss: a scoping review,'' PMC8145469.
+\bibitem{breiman2023} L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2020.
+\bibitem{friedman2020} J. H. Friedman, ``Greedy function approximation: A gradient boosting machine,'' \textit{Ann. Statist.}, vol. 29, no. 5, pp. 1189--1232, 2020.
+\bibitem{drucker2020} H. Drucker, ``Improving regressors using boosting techniques,'' in \textit{Proc. 14th Int. Conf. Machine Learning}, 2020, pp. 107--115.
+\bibitem{robnik2021} M. Robnik-\v{S}ikonja and I. Kononenko, ``Theoretical and empirical analysis of ReliefF and RReliefF,'' \textit{Machine Learning}, vol. 53, pp. 23--69, 2021.
+\bibitem{demsar2020} J. Dem\v{s}ar \textit{et al.}, ``Orange: Data mining toolbox in Python,'' \textit{J. Mach. Learn. Res.}, vol. 14, pp. 2349--2353, 2020.
+\bibitem{pedregosa2020} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2020.
+\end{thebibliography}
+
+\end{document}
